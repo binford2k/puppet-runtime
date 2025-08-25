@@ -4,5 +4,7 @@ platform 'osx-15-arm64' do |plat|
   packages = %w[automake cmake pkg-config]
   plat.provision_with "su test -c '/opt/homebrew/bin/brew install #{packages.join(' ')}'"
 
+  plat.platform_triple "universal-apple-darwin22"
+
   plat.output_dir File.join('apple', '15', 'PC1', 'arm64')
 end

@@ -54,6 +54,10 @@ component 'ruby-3.2' do |pkg, settings, platform|
   if platform.is_macos?
     pkg.environment 'optflags', settings[:cflags]
     pkg.environment 'PATH', '$(PATH):/opt/homebrew/bin:/usr/local/bin'
+    pkg.environment "LDFLAGS", settings[:ldflags]
+    pkg.environment "CFLAGS", settings[:cflags]
+    pkg.environment 'CC', settings[:cc]
+    pkg.environment 'MACOSX_DEPLOYMENT_TARGET', settings[:deployment_target]
   elsif platform.is_windows?
     optflags = settings[:cflags] + ' -O3'
     pkg.environment 'optflags', optflags
@@ -111,11 +115,6 @@ component 'ruby-3.2' do |pkg, settings, platform|
     # This normalizes the build string to something like AIX 7.1.0.0 rather
     # than AIX 7.1.0.2 or something
     special_flags += " --build=#{settings[:platform_triple]} "
-  elsif platform.is_cross_compiled? && platform.is_macos?
-    # When the target arch is aarch64, ruby incorrectly selects the 'ucontext' coroutine
-    # implementation instead of 'arm64', so specify 'amd64' explicitly
-    # https://github.com/ruby/ruby/blob/c9c2245c0a25176072e02db9254f0e0c84c805cd/configure.ac#L2329-L2330
-    special_flags += " --with-coroutine=arm64 "
   elsif platform.is_solaris? && platform.architecture == "sparc"
     unless platform.is_cross_compiled?
       # configure seems to enable dtrace because the executable is present,
@@ -257,10 +256,8 @@ component 'ruby-3.2' do |pkg, settings, platform|
     rbconfig_changes["CC"] = "gcc"
   elsif platform.is_cross_compiled? || (platform.is_solaris? && platform.architecture != 'sparc')
     # REMIND: why are we overriding rbconfig for solaris intel?
-    if platform.name =~ /osx-11/
-      rbconfig_changes["CC"] = 'clang -target arm64-apple-macos11'
-    elsif platform.name =~ /osx-12/
-      rbconfig_changes["CC"] = 'clang -target arm64-apple-macos12'
+    if platform.name =~ /osx-/
+      rbconfig_changes["CC"] = "#{settings[:cc]} #{settings[:cflags]}"
     else
       rbconfig_changes["CC"] =  'gcc'
       rbconfig_changes["warnflags"] = "-Wall -Wextra -Wno-unused-parameter -Wno-parentheses -Wno-long-long -Wno-missing-field-initializers -Wno-tautological-compare -Wno-parentheses-equality -Wno-constant-logical-operand -Wno-self-assign -Wunused-variable -Wimplicit-int -Wpointer-arith -Wwrite-strings -Wdeclaration-after-statement -Wimplicit-function-declaration -Wdeprecated-declarations -Wno-packed-bitfield-compat -Wsuggest-attribute=noreturn -Wsuggest-attribute=format -Wno-maybe-uninitialized"
@@ -274,8 +271,8 @@ component 'ruby-3.2' do |pkg, settings, platform|
       # the ancient gcc version on sles-12-ppc64le does not understand -fstack-protector-strong, so remove the `strong` part
       rbconfig_changes["LDFLAGS"] = "-L. -Wl,-rpath=/opt/puppetlabs/puppet/lib -fstack-protector -rdynamic -Wl,-export-dynamic -L/opt/puppetlabs/puppet/lib"
     end
-  elsif platform.is_macos? && platform.architecture == 'arm64' && platform.os_version.to_i >= 13
-    rbconfig_changes["CC"] = 'clang'
+  elsif platform.is_macos?
+    rbconfig_changes["CC"] = "#{settings[:cc]} #{settings[:cflags]}"
   elsif platform.is_windows?
     if platform.architecture == "x64"
       rbconfig_changes["CC"] = "x86_64-w64-mingw32-gcc"

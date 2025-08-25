@@ -95,7 +95,7 @@ platform_triple = "ppc64le-redhat-linux" if platform.architecture == "ppc64le"
 platform_triple = "powerpc64le-suse-linux" if platform.architecture == "ppc64le" && platform.name =~ /^sles-/
 platform_triple = "powerpc64le-linux-gnu" if platform.architecture == "ppc64el"
 platform_triple = "arm-linux-gnueabihf" if platform.architecture == "armhf"
-platform_triple = "aarch64-apple-darwin" if platform.is_cross_compiled? && platform.is_macos?
+platform_triple = "#{platform.architecture}-apple-darwin22" if platform.is_macos?
 
 # Ruby's build process needs a functional "baseruby". When native compiling,
 # ruby will build "miniruby" and use that as "baseruby". When cross compiling,
@@ -124,7 +124,7 @@ end
 if platform.is_cross_compiled_linux?
   host = "--host #{platform_triple}"
 elsif platform.is_cross_compiled? && platform.is_macos?
-  host = "--host aarch64-apple-darwin --build x86_64-apple-darwin --target aarch64-apple-darwin"
+  host = "--host x86_64-apple-darwin --build aarch64-apple-darwin --target x86_64-apple-darwin"
 elsif platform.is_solaris?
   if platform.architecture == 'i386'
     platform_triple = "#{platform.architecture}-pc-solaris2.#{platform.os_version}"
@@ -191,11 +191,12 @@ if platform.is_macos?
   # break gcc or clang if they try to use the RPATH values we forced.
   proj.setting(:cppflags, "-I#{proj.includedir}")
   proj.setting(:ldflags, "-L#{proj.libdir}")
-  if platform.architecture == 'arm64'
-    proj.setting(:cflags, "#{proj.cppflags}")
-  else
-    proj.setting(:cflags, "-march=core2 -msse4 #{proj.cppflags}")
-  end
+  proj.setting(:cflags, "-arch #{platform.architecture} -mmacos-version-min=13.0 #{proj.cflags}")
+  proj.setting(:cppflags, "-arch #{platform.architecture} -mmacos-version-min=13.0 #{proj.cppflags}")
+  proj.setting(:cc, 'clang')
+  proj.setting(:cxx, 'clang++')
+  # This should be the minimum MacOS version we support
+  proj.setting(:deployment_target, '13.0')
 end
 
 if platform.is_aix?
