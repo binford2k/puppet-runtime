@@ -116,10 +116,8 @@ elsif platform.is_cross_compiled? && (platform.is_linux? || platform.is_solaris?
 elsif platform.is_cross_compiled? && platform.is_macos?
   #proj.setting(:host_ruby, "/usr/local/opt/ruby@#{ruby_version_y}/bin/ruby")
   #proj.setting(:host_gem, "/usr/local/opt/ruby@#{ruby_version_y}/bin/gem")
-  #proj.setting(:host_ruby, "/usr/bin/ruby")
-  #proj.setting(:host_gem, "/usr/bin/gem")
-  proj.setting(:host_ruby, "/opt/homebrew/Cellar/ruby@#{ruby_version_y}/3.2.9/bin/ruby")
-  proj.setting(:host_gem, "/opt/homebrew/Cellar/ruby@#{ruby_version_y}/3.2.9/bin/gem")
+  proj.setting(:host_ruby, "/usr/bin/ruby")
+  proj.setting(:host_gem, "/usr/bin/gem")
 else
   proj.setting(:host_ruby, File.join(proj.ruby_bindir, "ruby"))
   proj.setting(:host_gem, File.join(proj.ruby_bindir, "gem"))
@@ -195,8 +193,8 @@ if platform.is_macos?
   # break gcc or clang if they try to use the RPATH values we forced.
   proj.setting(:cppflags, "-I#{proj.includedir}")
   proj.setting(:ldflags, "-L#{proj.libdir}")
-  proj.setting(:cflags, "-arch #{platform.architecture} -mmacos-version-min=13.0 #{proj.cflags}")
-  proj.setting(:cppflags, "-arch #{platform.architecture} -mmacos-version-min=13.0 #{proj.cppflags}")
+  proj.setting(:cflags, "-target #{platform_triple} -arch #{platform.architecture} -mmacos-version-min=13.0 #{proj.cflags}")
+  proj.setting(:cppflags, "-target #{platform_triple} -arch #{platform.architecture} -mmacos-version-min=13.0 #{proj.cppflags}")
   proj.setting(:cc, 'clang')
   proj.setting(:cxx, 'clang++')
   # This should be the minimum MacOS version we support
