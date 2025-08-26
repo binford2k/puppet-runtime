@@ -116,8 +116,10 @@ elsif platform.is_cross_compiled? && (platform.is_linux? || platform.is_solaris?
 elsif platform.is_cross_compiled? && platform.is_macos?
   #proj.setting(:host_ruby, "/usr/local/opt/ruby@#{ruby_version_y}/bin/ruby")
   #proj.setting(:host_gem, "/usr/local/opt/ruby@#{ruby_version_y}/bin/gem")
-  proj.setting(:host_ruby, "/usr/bin/ruby")
-  proj.setting(:host_gem, "/usr/bin/gem")
+  #proj.setting(:host_ruby, "/usr/bin/ruby")
+  #proj.setting(:host_gem, "/usr/bin/gem")
+  proj.setting(:host_ruby, "/opt/homebrew/Cellar/ruby@#{ruby_version_y}/bin/ruby")
+  proj.setting(:host_gem, "/opt/homebrew/Cellar/ruby@#{ruby_version_y}/bin/gem")
 else
   proj.setting(:host_ruby, File.join(proj.ruby_bindir, "ruby"))
   proj.setting(:host_gem, File.join(proj.ruby_bindir, "gem"))
