@@ -101,7 +101,7 @@ end
 #######
 
 pkg.build do
-  "#{platform[:make]} -j$(shell expr $(shell #{platform[:num_cores]}) + 1)"
+  "arch -x86_64 /bin/bash -c '#{platform[:make]} -j$(shell expr $(shell #{platform[:num_cores]}) + 1)'"
 end
 
 #########
@@ -109,5 +109,5 @@ end
 #########
 
 pkg.install do
-  [ "#{platform[:make]} -j$(shell expr $(shell #{platform[:num_cores]}) + 1) install" ]
+  [ "arch -x86_64 /bin/bash -c '#{platform[:make]} -j$(shell expr $(shell #{platform[:num_cores]}) + 1) install'" ]
 end
