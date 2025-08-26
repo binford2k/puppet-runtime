@@ -232,8 +232,8 @@ component 'ruby-3.2' do |pkg, settings, platform|
   target_doubles = {
     'powerpc-ibm-aix7.1.0.0' => 'powerpc-aix7.1.0.0',
     'powerpc-ibm-aix7.2.0.0' => 'powerpc-aix7.2.0.0',
-    'aarch64-apple-darwin22' => 'arm64-darwin22',
-    'x86_64-apple-darwin22' => 'x86_64-darwin22',
+    'aarch64-apple-darwin22' => 'arm64-darwin',
+    'x86_64-apple-darwin22' => 'x86_64-darwin',
     'aarch64-redhat-linux' => 'aarch64-linux',
     'ppc64-redhat-linux' => 'powerpc64-linux',
     'ppc64le-redhat-linux' => 'powerpc64le-linux',
