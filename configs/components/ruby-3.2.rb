@@ -51,17 +51,25 @@ component 'ruby-3.2' do |pkg, settings, platform|
   # ENVIRONMENT, FLAGS
   ####################
 
+  cflags = settings[:cflags]
+  cppflags = settings[:cppflags]
   if platform.is_macos?
-    pkg.environment 'optflags', settings[:cflags]
+    cflags += ' -Wno-error=unused-but-set-variable '
+    cppflags += ' -Wno-error=unused-but-set-variable '
+    pkg.environment 'optflags', cflags
     pkg.environment 'PATH', '$(PATH):/opt/homebrew/bin:/usr/local/bin'
     pkg.environment "LDFLAGS", settings[:ldflags]
-    pkg.environment "CFLAGS", settings[:cflags]
+    pkg.environment "CFLAGS", cflags
+    pkg.environment 'CPPFLAGS', cppflags
     pkg.environment 'CC', settings[:cc]
+    pkg.environment 'CXX', settings[:cxx]
     pkg.environment 'MACOSX_DEPLOYMENT_TARGET', settings[:deployment_target]
   elsif platform.is_windows?
-    optflags = settings[:cflags] + ' -O3'
-    pkg.environment 'optflags', optflags
-    pkg.environment 'CFLAGS', optflags
+    cflags += ' -O3'
+    cppflags += ' -O3'
+    pkg.environment 'optflags', cflags
+    pkg.environment 'CFLAGS', cflags
+    pkg.environment 'CPPFLAGS', cppflags
     pkg.environment 'MAKE', 'make'
   elsif platform.is_cross_compiled?
     pkg.environment 'CROSS_COMPILING', 'true'
@@ -82,16 +90,15 @@ component 'ruby-3.2' do |pkg, settings, platform|
 
   special_flags = " --prefix=#{ruby_dir} --with-opt-dir=#{settings[:prefix]} "
 
-  cflags = settings[:cflags]
   if (platform.is_debian? && platform.os_version.to_i >= 13) || (platform.is_ubuntu? && platform.os_version =~ /25.04/)
     # A problem with --enable-dtrace, which I suspect may be because of GCC on the Trixie image.
     # Check if this is still needed next time we bump Ruby and/or bump the Debian 13
     # container to the release version.
-    cflags += ' -Wno-error=implicit-function-declaration'
+    cflags += ' -Wno-error=implicit-function-declaration '
   end
 
   if settings[:supports_pie]
-    special_flags += " CFLAGS='#{cflags}' LDFLAGS='#{settings[:ldflags]}' CPPFLAGS='#{settings[:cppflags]}' "
+    special_flags += " CFLAGS='#{cflags}' LDFLAGS='#{settings[:ldflags]}' CPPFLAGS='#{cppflags}' "
   end
 
   # Ruby's build process requires a "base" ruby and we need a ruby to install
@@ -128,7 +135,7 @@ component 'ruby-3.2' do |pkg, settings, platform|
     # cygwin opensshd & bash. So mkmf will convert compiler paths, e.g. -IC:/... to
     # cygwin paths, -I/cygdrive/c/..., which confuses mingw-w64. So specify the build
     # target explicitly.
-    special_flags += " CPPFLAGS='-DFD_SETSIZE=2048' debugflags=-g "
+    special_flags += " CPPFLAGS='#{cppflags} -DFD_SETSIZE=2048' debugflags=-g "
 
     if platform.architecture == "x64"
       special_flags += " --build x86_64-w64-mingw32 "
@@ -145,6 +152,7 @@ component 'ruby-3.2' do |pkg, settings, platform|
     'el-7-ppc64le',
     'osx-11-arm64',
     'osx-12-arm64',
+    'osx-15-x86_64',
     'redhatfips-7-x86_64',
     'sles-11-x86_64',
     'sles-12-ppc64le',
@@ -224,7 +232,8 @@ component 'ruby-3.2' do |pkg, settings, platform|
   target_doubles = {
     'powerpc-ibm-aix7.1.0.0' => 'powerpc-aix7.1.0.0',
     'powerpc-ibm-aix7.2.0.0' => 'powerpc-aix7.2.0.0',
-    'aarch64-apple-darwin' => 'arm64-darwin',
+    'aarch64-apple-darwin22' => 'arm64-darwin',
+    'x86_64-apple-darwin22' => 'amd64-darwin',
     'aarch64-redhat-linux' => 'aarch64-linux',
     'ppc64-redhat-linux' => 'powerpc64-linux',
     'ppc64le-redhat-linux' => 'powerpc64le-linux',
@@ -257,7 +266,7 @@ component 'ruby-3.2' do |pkg, settings, platform|
   elsif platform.is_cross_compiled? || (platform.is_solaris? && platform.architecture != 'sparc')
     # REMIND: why are we overriding rbconfig for solaris intel?
     if platform.name =~ /osx-/
-      rbconfig_changes["CC"] = "#{settings[:cc]} #{settings[:cflags]}"
+      rbconfig_changes["CC"] = "#{settings[:cc]} #{cflags}"
     else
       rbconfig_changes["CC"] =  'gcc'
       rbconfig_changes["warnflags"] = "-Wall -Wextra -Wno-unused-parameter -Wno-parentheses -Wno-long-long -Wno-missing-field-initializers -Wno-tautological-compare -Wno-parentheses-equality -Wno-constant-logical-operand -Wno-self-assign -Wunused-variable -Wimplicit-int -Wpointer-arith -Wwrite-strings -Wdeclaration-after-statement -Wimplicit-function-declaration -Wdeprecated-declarations -Wno-packed-bitfield-compat -Wsuggest-attribute=noreturn -Wsuggest-attribute=format -Wno-maybe-uninitialized"
@@ -272,7 +281,7 @@ component 'ruby-3.2' do |pkg, settings, platform|
       rbconfig_changes["LDFLAGS"] = "-L. -Wl,-rpath=/opt/puppetlabs/puppet/lib -fstack-protector -rdynamic -Wl,-export-dynamic -L/opt/puppetlabs/puppet/lib"
     end
   elsif platform.is_macos?
-    rbconfig_changes["CC"] = "#{settings[:cc]} #{settings[:cflags]}"
+    rbconfig_changes["CC"] = "#{settings[:cc]} #{cflags}"
   elsif platform.is_windows?
     if platform.architecture == "x64"
       rbconfig_changes["CC"] = "x86_64-w64-mingw32-gcc"
